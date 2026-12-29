@@ -71,12 +71,15 @@ jobs:
         id: version
         run: |
           VERSION_NAME=$(grep 'versionName' app/build.gradle.kts | head -1 | sed 's/.*versionName = "\([^"]*\)".*/\1/')
+          if [ -z "$VERSION_NAME" ]; then
+            VERSION_NAME="0.1.0"
+          fi
           echo "version_name=$VERSION_NAME" >> $GITHUB_OUTPUT
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
+        uses: ncipollo/release-action@v1
         with:
-          tag_name: v${{ steps.version.outputs.version_name }}
+          tag: v${{ steps.version.outputs.version_name }}
           name: Release v${{ steps.version.outputs.version_name }}
           body: |
             ## Ayan Agent Android APK
@@ -94,8 +97,7 @@ jobs:
 
             ### Installation
             Download the APK below and install on your Android device.
-        files: app/build/outputs/apk/release/app-release.apk
-        draft: false
-        prerelease: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          artifacts: app/build/outputs/apk/release/app-release.apk
+          draft: false
+          prerelease: false
+          token: ${{ secrets.GITHUB_TOKEN }}
