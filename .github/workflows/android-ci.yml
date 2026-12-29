@@ -49,3 +49,53 @@ jobs:
           name: release-apk
           path: app/build/outputs/apk/release/app-release.apk
           retention-days: 7
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: release-apk
+          path: app/build/outputs/apk/release/
+
+      - name: Get version name
+        id: version
+        run: |
+          VERSION_NAME=$(grep 'versionName' app/build.gradle.kts | head -1 | sed 's/.*versionName = "\([^"]*\)".*/\1/')
+          echo "version_name=$VERSION_NAME" >> $GITHUB_OUTPUT
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v${{ steps.version.outputs.version_name }}
+          name: Release v${{ steps.version.outputs.version_name }}
+          body: |
+            ## Ayan Agent Android APK
+
+            **Version:** v${{ steps.version.outputs.version_name }}
+            **Build:** Automatic CI/CD Build
+            **Signed:** Release Signed APK
+            **Optimized:** Minified & Shrunk Resources
+
+            ### Features
+            - AI Agent with Termux proot terminal
+            - Compose UI with Material3
+            - Foreground services for terminal session
+            - Full protection & optimization enabled
+
+            ### Installation
+            Download the APK below and install on your Android device.
+        files: app/build/outputs/apk/release/app-release.apk
+        draft: false
+        prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
